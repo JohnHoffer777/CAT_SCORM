@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="js/jquery.min.js"></script>
+<script src="js/scormdriver.js"></script>
+<script defer src="js/custom.js"></script>
+<style>
+/* Required */
+body {
+   margin: 0;
+   height: 100%;
+   font-family: Arial;
+   font-size:20px;
+}
+iframe {
+			width: 100%;
+			height: 100%;
+			border: none;
+
+		}
+#wrapper {
+   height: 100vh;
+   display: grid;
+   grid-template-rows: 45px 1fr 45px;
+
+}
+
+#content {
+   overflow-y: no;
+}
+
+/* Optional */
+#wrapper > * {
+   padding: 5px;
+}
+
+#header {
+   padding-top: 6px;
+   background-color: #ffffff;
+   font-size:20px;
+   font-weight:bold;
+}
+
+#content {
+   background-color: #b4b4b4; 
+}
+
+#footer {
+   padding-top: 6px;
+   background-color: #ffffff;
+   font-size:20px;
+   font-weight:bold;
+}
+.title {
+   padding-top: 4px;
+   padding-left: 6px;
+   float: left;
+}
+.next, .back, .close, .reviewed {
+   padding-right:6px;
+   float: right;
+
+}
+button {
+  background-color: #FF2323;
+  border: none;
+  color: white;
+  padding: 6px 10px 6px 10px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 18px;
+  margin: 0px;
+  cursor: pointer;
+}
+
+button:disabled,
+button[disabled]{
+  background-color: #cccccc;
+  color: #666666;
+  cursor: default;
+}
+
+#overlay {
+  position: fixed;
+  display: none;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0,0,0,0.5);
+  z-index: 2;
+  /*cursor: pointer; */
+}
+
+#popup {
+	  display:none;
+	  background-color: #fff;
+	  padding: 20px;
+	  border-radius: 5px;
+	  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+	  transform: translate(-50%, -50%); /* Center the popup */
+	  position: absolute;
+	  top: 50%;
+	  left: 50%;
+	  text-align:center;
+	  z-index: 2;
+}
+#popup button
+{
+	margin:5px;
+	margin-top:20px;
+}
+
+
+</style>
+</head>
+
+
+  <body>
+  <div id="overlay"></div>
+  <div id="popup">
+            <div class="popText">I have reviewed the document(s).</div>
+			<div><button type="popYes" id="popYes" onclick="popYes()">Yes</button><button type="popNo" id="popNo" onclick="popNo()">No</button></div>
+			
+  </div>
+   <div id="wrapper">
+    <div id="header">
+		<div class="title" id="title"> </div>
+		<div class="close"><button type="close" id="closetBtn" onclick="popShow()">Complete</button></div>
+		<div class="next"><button type="next" id="nextBtn">Next</button></div>
+		<div class="back"><button type="back" id="prevBtn">Back</button></div>
+	  </div>
+	  
+    <div id="content"><iframe id="pdfViewer"></iframe></div>
+	  
+    <div id="footer">
+	    <div class="title">Page <span id="pageCounter"></span></div>
+	    <div class="close"><button type="close" id="closetBtn1" onclick="popShow()">Complete</button></div>
+		<div class="next"><button type="next" id="nextBtn1">Next</button></div>
+		<div class="back"><button type="back" id="prevBtn1">Back</button></div>
+	  </div>
+   </div>
+
+  
+   <script>
+		const xmlUrl = 'xml/pdfs.xml';
+		const iframe = document.getElementById('pdfViewer');
+		const prevBtn = document.getElementById('prevBtn');
+		const nextBtn = document.getElementById('nextBtn');
+		
+		const closetBtn = document.getElementById('closetBtn');
+		const closetBtn1 = document.getElementById('closetBtn1');
+
+      	const prevBtn1 = document.getElementById('prevBtn1');
+		const nextBtn1 = document.getElementById('nextBtn1');
+
+		
+		let currentIndex = 0;
+		let pdfUrls = [];
+		let closeEnable = 0;
+		
+		// Load the XML file and extract the PDF URLs
+		const xhr = new XMLHttpRequest();
+		xhr.open('GET', xmlUrl);
+		xhr.responseType = 'document';
+		xhr.onload = function() {
+			const xmlDoc = xhr.responseXML;
+			var x = xmlDoc.getElementsByTagName("title")[0];
+			var courseTitle = x.childNodes[0].nodeValue;
+			document.getElementById("title").innerHTML = courseTitle;
+
+			pdfUrls = [
+				...Array.from(xmlDoc.getElementsByTagName('list1')[0].getElementsByTagName('pdf'))
+			].map(node => node.textContent);
+
+			showPdf(pdfUrls[currentIndex]);
+		}
+		xhr.send();
+
+		// Display a PDF in the iFrame
+		function showPdf(url) {
+			iframe.src = url;//`https://docs.google.com/viewer?url=${url}&embedded=true`;
+
+			document.getElementById("pageCounter").innerHTML = currentIndex + 1 +" of " + pdfUrls.length;
+			if (currentIndex === 0) {
+				prevBtn.disabled = true;
+			} else {
+				prevBtn.disabled = false;
+			}
+			if (currentIndex === pdfUrls.length - 1) {
+				closeEnable = pdfUrls.length;
+				nextBtn.disabled = true;
+			} else {
+				nextBtn.disabled = false;
+			}
+
+			if (closeEnable === pdfUrls.length) {
+				closetBtn.disabled = false;
+				//courseCompletion();
+			} else {
+				closetBtn.disabled = true;
+			}
+
+         if (currentIndex === 0) {
+				prevBtn1.disabled = true;
+			} else {
+				prevBtn1.disabled = false;
+			}
+			if (currentIndex === pdfUrls.length - 1) {
+				closeEnable = pdfUrls.length;
+				nextBtn1.disabled = true;
+			} else {
+				nextBtn1.disabled = false;
+			}
+			if (closeEnable === pdfUrls.length) {
+				closetBtn1.disabled = false;
+				//courseCompletion();
+			} else {
+				closetBtn1.disabled = true;
+			}
+		}
+
+		// Handle the "Next" button click
+		nextBtn.addEventListener('click', () => {
+			currentIndex++;
+			showPdf(pdfUrls[currentIndex]);
+		});
+
+		// Handle the "Back" button click
+		prevBtn.addEventListener('click', () => {
+			currentIndex--;
+			showPdf(pdfUrls[currentIndex]);
+		});
+
+      // Handle the "fotter Next" button click
+      nextBtn1.addEventListener('click', () => {
+			currentIndex++;
+			showPdf(pdfUrls[currentIndex]);
+		});
+
+		// Handle the "fotter Back" button click
+		prevBtn1.addEventListener('click', () => {
+			currentIndex--;
+			showPdf(pdfUrls[currentIndex]);
+		});
+	</script>
+
+
+</body>
+</html> 
+
+
+
+

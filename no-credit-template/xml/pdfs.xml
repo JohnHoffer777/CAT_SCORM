@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdfs>
+  <list1>
+    <pdf>pdf/replace-with-your-document.html</pdf>
+    <pdf>pdf/replace-with-your-link.html</pdf>
+  </list1>
+
+  <courseTitle>
+    <title>Template Activity Title</title>
+  </courseTitle>
+</pdfs>
